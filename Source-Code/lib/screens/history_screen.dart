@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/caffeine_progress_bar.dart';
 import '../widgets/daily_summary_card.dart';
 import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
@@ -150,7 +151,6 @@ class HistoryScreen extends StatelessWidget {
       (sum, entry) => sum + entry.quantity,
     );
     final remainingMg = safeLimit - todayTotalMg;
-    final progress = (todayTotalMg / safeLimit).clamp(0.0, 1.0);
     final percentOfGoal = ((todayTotalMg / safeLimit) * 100).round();
 
     // Category totals for the current day.
@@ -265,16 +265,11 @@ class HistoryScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 10,
-                          backgroundColor: Colors.white.withValues(alpha: 0.24),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
+                      CaffeineProgressBar(
+                        currentMg: todayTotalMg,
+                        goalMg: safeLimit,
+                        onHero: true,
+                        barKey: const ValueKey('daily_tracker_progress_bar'),
                       ),
                       const SizedBox(height: 10),
                       Text(

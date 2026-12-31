@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/caffeine_progress_bar.dart';
 import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
 
@@ -148,7 +149,6 @@ class DashboardScreen extends StatelessWidget {
       (sum, entry) => sum + entry.caffeineMg,
     );
     final remainingMg = safeLimit - totalMg;
-    final progress = (totalMg / safeLimit).clamp(0.0, 1.0);
     final sortedEntries = [...todayEntries]
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     final lastCupTime = sortedEntries.isNotEmpty
@@ -270,16 +270,11 @@ class DashboardScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 10,
-                        backgroundColor: Colors.white.withValues(alpha: 0.24),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Colors.white,
-                        ),
-                      ),
+                    CaffeineProgressBar(
+                      currentMg: totalMg,
+                      goalMg: safeLimit,
+                      onHero: true,
+                      barKey: const ValueKey('dashboard_progress_bar'),
                     ),
                     const SizedBox(height: 10),
                     Text(

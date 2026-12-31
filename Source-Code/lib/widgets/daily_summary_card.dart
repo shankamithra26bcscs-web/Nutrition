@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'caffeine_progress_bar.dart';
+
 class DailySummaryCard extends StatelessWidget {
   const DailySummaryCard({
     super.key,
@@ -89,6 +91,13 @@ class DailySummaryCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            CaffeineProgressBar(
+              currentMg: totalCaffeineMg,
+              goalMg: safeLimit,
+              showHeader: true,
+              barKey: const ValueKey('daily_summary_progress_bar'),
             ),
           ],
         ),
