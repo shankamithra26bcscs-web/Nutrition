@@ -354,6 +354,56 @@ void main() {
     expect(find.text('Green Tea'), findsOneWidget);
   });
 
+  testWidgets('Weekly caffeine report displays 7-day bar chart and totals',
+      (tester) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      RainWaterApp(
+        showWelcome: false,
+        showRegistration: false,
+        initialEntries: [
+          CaffeineEntry(
+            id: '1',
+            name: 'Coffee',
+            category: 'Coffee',
+            quantity: 1,
+            caffeineMg: 100,
+            timestamp: now,
+          ),
+          CaffeineEntry(
+            id: '2',
+            name: 'Cold Brew',
+            category: 'Coffee',
+            quantity: 1,
+            caffeineMg: 180,
+            timestamp: now.subtract(const Duration(days: 2)),
+          ),
+          CaffeineEntry(
+            id: '3',
+            name: 'Old Coffee',
+            category: 'Coffee',
+            quantity: 1,
+            caffeineMg: 95,
+            timestamp: now.subtract(const Duration(days: 10)),
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('History').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weekly Caffeine Report'), findsOneWidget);
+    expect(find.text('Last 7 days (mg per day)'), findsOneWidget);
+    // 100 + 180 = 280 (excludes 10-day-old entry of 95 mg).
+    expect(find.text('280 mg'), findsOneWidget);
+    expect(find.text('40 mg'), findsOneWidget);
+    expect(find.text('180 mg'), findsWidgets);
+    for (var i = 0; i < 7; i++) {
+      expect(find.byKey(ValueKey('weekly_bar_$i')), findsOneWidget);
+    }
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),
