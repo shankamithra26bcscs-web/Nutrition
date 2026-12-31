@@ -11,6 +11,7 @@ import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/registration_screen.dart';
+import 'screens/reminder_settings_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -23,6 +24,7 @@ class RainWaterApp extends StatefulWidget {
     this.showRegistration = true,
     this.initialProfile = const UserProfileData(name: '', email: ''),
     this.initialEntries = const [],
+    this.initialReminderSettings = const ReminderSettings(),
   });
 
   static const String welcomeSeenKey = 'has_seen_welcome';
@@ -33,23 +35,27 @@ class RainWaterApp extends StatefulWidget {
   static const String userBioKey = 'user_bio';
   static const String dailyLimitKey = 'daily_caffeine_limit_mg';
   static const String caffeineEntriesKey = 'caffeine_entries';
+  static const String reminderSettingsKey = 'reminder_settings';
 
   final bool showWelcome;
   final bool showRegistration;
   final UserProfileData initialProfile;
   final List<CaffeineEntry> initialEntries;
+  final ReminderSettings initialReminderSettings;
 
   @override
   State<RainWaterApp> createState() => _RainWaterAppState();
 }
 
 class _RainWaterAppState extends State<RainWaterApp> {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final ThemeMode _themeMode = ThemeMode.system;
   late _AppStep _step = widget.showWelcome
       ? _AppStep.welcome
       : (widget.showRegistration ? _AppStep.registration : _AppStep.home);
   late UserProfileData _profile = widget.initialProfile;
   late List<CaffeineEntry> _entries = List.of(widget.initialEntries);
+  late ReminderSettings _reminderSettings = widget.initialReminderSettings;
   int _selectedIndex = 0;
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -107,8 +113,15 @@ class _RainWaterAppState extends State<RainWaterApp> {
     required int caffeineMg,
     required DateTime timestamp,
   }) async {
+    final now = DateTime.now();
+    final isToday = _isSameDay(timestamp, now);
+    final previousTotal = _todayEntries.fold<int>(
+      0,
+      (sum, entry) => sum + entry.caffeineMg,
+    );
+
     final entry = CaffeineEntry(
-      id: '${DateTime.now().microsecondsSinceEpoch}',
+      id: '${now.microsecondsSinceEpoch}',
       name: name,
       category: category,
       quantity: quantity,
@@ -117,6 +130,50 @@ class _RainWaterAppState extends State<RainWaterApp> {
     );
     setState(() => _entries = [..._entries, entry]);
     await _persistEntries();
+
+    if (isToday && _reminderSettings.limitAlertsEnabled) {
+      final newTotal = previousTotal + caffeineMg;
+      final limit = _profile.dailyCaffeineLimitMg > 0
+          ? _profile.dailyCaffeineLimitMg
+          : 400;
+      final nearThreshold = limit * 0.8;
+      if (newTotal > limit && previousTotal <= limit) {
+        _messengerKey.currentState
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Caffeine alert: You exceeded your $limit mg daily goal '
+                '($newTotal mg today).',
+              ),
+            ),
+          );
+      } else if (newTotal >= nearThreshold && previousTotal < nearThreshold) {
+        _messengerKey.currentState
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Caffeine reminder: You reached '
+                '${((newTotal / limit) * 100).round()}% of your $limit mg goal.',
+              ),
+            ),
+          );
+      }
+    }
+  }
+
+  Future<void> _saveReminderSettings(ReminderSettings settings) async {
+    setState(() => _reminderSettings = settings);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        RainWaterApp.reminderSettingsKey,
+        jsonEncode(settings.toJson()),
+      );
+    } catch (_) {
+      // Non-fatal: keep settings in memory if local storage fails.
+    }
   }
 
   Future<void> _addDrinkFromScreen({
@@ -270,6 +327,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
         profile: _profile,
         onSave: _saveProfile,
         onSignOut: _signOut,
+        reminderSettings: _reminderSettings,
+        onSaveReminderSettings: _saveReminderSettings,
       ),
     ];
 
@@ -310,6 +369,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
     };
 
     return MaterialApp(
+      scaffoldMessengerKey: _messengerKey,
       title: 'RainWater Calculator',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'models/caffeine_entry.dart';
 import 'screens/profile_screen.dart';
+import 'screens/reminder_settings_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,6 +14,7 @@ Future<void> main() async {
   var showRegistration = true;
   var profile = const UserProfileData(name: '', email: '');
   var entries = <CaffeineEntry>[];
+  var reminderSettings = const ReminderSettings();
   try {
     final prefs = await SharedPreferences.getInstance();
     showWelcome = !(prefs.getBool(RainWaterApp.welcomeSeenKey) ?? false);
@@ -34,6 +36,10 @@ Future<void> main() async {
             .toList();
       }
     }
+    final rawReminders = prefs.getString(RainWaterApp.reminderSettingsKey);
+    if (rawReminders != null && rawReminders.isNotEmpty) {
+      reminderSettings = ReminderSettings.fromJson(jsonDecode(rawReminders));
+    }
   } catch (_) {
     showWelcome = true;
     showRegistration = true;
@@ -44,6 +50,7 @@ Future<void> main() async {
       showRegistration: showRegistration,
       initialProfile: profile,
       initialEntries: entries,
+      initialReminderSettings: reminderSettings,
     ),
   );
 }

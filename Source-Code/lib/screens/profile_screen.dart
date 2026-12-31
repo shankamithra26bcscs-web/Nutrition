@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'caffeine_limit_settings_screen.dart';
+import 'reminder_settings_screen.dart';
 
 class UserProfileData {
   const UserProfileData({
@@ -40,11 +41,16 @@ class ProfileScreen extends StatefulWidget {
     required this.profile,
     required this.onSave,
     this.onSignOut,
+    this.reminderSettings = const ReminderSettings(),
+    this.onSaveReminderSettings,
   });
 
   final UserProfileData profile;
   final Future<void> Function(UserProfileData updated) onSave;
   final VoidCallback? onSignOut;
+  final ReminderSettings reminderSettings;
+  final Future<void> Function(ReminderSettings settings)?
+      onSaveReminderSettings;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -334,6 +340,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       },
                     ),
                   ),
+                  if (widget.onSaveReminderSettings != null) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      color: colors.surfaceContainerLow,
+                      child: ListTile(
+                        key: const ValueKey('profile_reminders_tile'),
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colors.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.notifications_outlined,
+                            color: colors.onPrimaryContainer,
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          'Reminder Notifications',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(widget.reminderSettings.summaryText()),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ReminderSettingsScreen(
+                                initialSettings: widget.reminderSettings,
+                                onSaveSettings: widget.onSaveReminderSettings!,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                 ],
                 Card(
