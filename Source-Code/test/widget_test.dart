@@ -247,6 +247,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('310 mg'), findsOneWidget);
+    expect(find.text('2 × 155 milligrams (mg)'), findsOneWidget);
 
     await tester.ensureVisible(
       find.byKey(const ValueKey('add_drink_submit_button')),
@@ -290,6 +291,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Today: 28 mg (1)'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('selected_drink_caffeine_mg')),
+      findsOneWidget,
+    );
+    expect(find.text('28 mg'), findsOneWidget);
+    expect(find.text('milligrams (mg)'), findsOneWidget);
+    expect(find.text('7% of your 400 mg daily goal'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     expect(

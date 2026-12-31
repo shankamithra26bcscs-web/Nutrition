@@ -242,6 +242,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
       const HistoryScreen(),
       CategoriesScreen(
         todayEntries: todayEntries,
+        dailyLimitMg: _profile.dailyCaffeineLimitMg,
         onQuickLog: _addCategoryDrink,
       ),
       ProfileScreen(

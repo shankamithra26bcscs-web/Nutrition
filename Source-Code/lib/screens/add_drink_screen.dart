@@ -486,34 +486,54 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Total caffeine',
-                                      style: theme.textTheme.labelMedium
-                                          ?.copyWith(
-                                        color: isOverLimit
-                                            ? colors.onErrorContainer
-                                            : colors.onPrimaryContainer,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _nameController.text.trim().isEmpty
+                                            ? 'Caffeine amount (mg)'
+                                            : _nameController.text.trim(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                          color: isOverLimit
+                                              ? colors.onErrorContainer
+                                              : colors.onPrimaryContainer,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '$_computedTotalMg mg',
-                                      key: const ValueKey(
-                                        'add_drink_total_preview',
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '$_computedTotalMg mg',
+                                        key: const ValueKey(
+                                          'add_drink_total_preview',
+                                        ),
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          color: isOverLimit
+                                              ? colors.onErrorContainer
+                                              : colors.onPrimaryContainer,
+                                        ),
                                       ),
-                                      style:
-                                          theme.textTheme.titleLarge?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: isOverLimit
-                                            ? colors.onErrorContainer
-                                            : colors.onPrimaryContainer,
+                                      Text(
+                                        _computedTotalMg > 0
+                                            ? '$_quantity × $_unitMg milligrams (mg)'
+                                            : 'milligrams (mg)',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color: (isOverLimit
+                                                  ? colors.onErrorContainer
+                                                  : colors.onPrimaryContainer)
+                                              .withValues(alpha: 0.8),
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
                                     'Today: ${widget.todayTotalMg} → '

@@ -28,14 +28,16 @@ class CategoryDrinkExample {
   final int caffeineMg;
 }
 
-class CategoriesScreen extends StatelessWidget {
+class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({
     super.key,
     this.todayEntries = const [],
+    this.dailyLimitMg = 400,
     this.onQuickLog,
   });
 
   final List<CaffeineEntry> todayEntries;
+  final int dailyLimitMg;
   final Future<void> Function(String name, String category, int caffeineMg)?
       onQuickLog;
 
@@ -99,6 +101,14 @@ class CategoriesScreen extends StatelessWidget {
     ),
   ];
 
+  @override
+  State<CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends State<CategoriesScreen> {
+  CategoryDrinkExample? _selectedDrink;
+  String? _selectedCategoryName;
+
   bool _matchesCategory(CaffeineEntry entry, String categoryName) {
     final entryCat = entry.category.toLowerCase();
     final target = categoryName.toLowerCase();
@@ -117,10 +127,24 @@ class CategoriesScreen extends StatelessWidget {
     return false;
   }
 
+  Future<void> _selectAndLog(
+    CategoryDrinkExample drink,
+    String categoryName,
+  ) async {
+    setState(() {
+      _selectedDrink = drink;
+      _selectedCategoryName = categoryName;
+    });
+    if (widget.onQuickLog != null) {
+      await widget.onQuickLog!(drink.name, categoryName, drink.caffeineMg);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final safeLimit = widget.dailyLimitMg > 0 ? widget.dailyLimitMg : 400;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Drink Categories')),
@@ -132,32 +156,48 @@ class CategoriesScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
                 Text(
-                  'Browse caffeinated drink types and tap any example '
-                  'to log a serving right away.',
+                  'Browse caffeinated drink types and tap any drink to view '
+                  'its caffeine amount in milligrams (mg) and log a serving.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.4,
                   ),
                 ),
+                const SizedBox(height: 14),
+                _SelectedDrinkCaffeineCard(
+                  drink: _selectedDrink,
+                  categoryName: _selectedCategoryName,
+                  dailyLimitMg: safeLimit,
+                ),
                 const SizedBox(height: 18),
-                for (var i = 0; i < categories.length; i++) ...[
+                for (var i = 0; i < CategoriesScreen.categories.length; i++) ...[
                   _CategoryCard(
-                    category: categories[i],
-                    todayMg: todayEntries
+                    category: CategoriesScreen.categories[i],
+                    selectedDrinkName:
+                        _selectedCategoryName ==
+                                CategoriesScreen.categories[i].name
+                            ? _selectedDrink?.name
+                            : null,
+                    todayMg: widget.todayEntries
                         .where(
-                          (entry) =>
-                              _matchesCategory(entry, categories[i].name),
+                          (entry) => _matchesCategory(
+                            entry,
+                            CategoriesScreen.categories[i].name,
+                          ),
                         )
                         .fold<int>(0, (sum, entry) => sum + entry.caffeineMg),
-                    todayCount: todayEntries
+                    todayCount: widget.todayEntries
                         .where(
-                          (entry) =>
-                              _matchesCategory(entry, categories[i].name),
+                          (entry) => _matchesCategory(
+                            entry,
+                            CategoriesScreen.categories[i].name,
+                          ),
                         )
                         .fold<int>(0, (sum, entry) => sum + entry.quantity),
-                    onQuickLog: onQuickLog,
+                    onSelectDrink: _selectAndLog,
                   ),
-                  if (i < categories.length - 1) const SizedBox(height: 14),
+                  if (i < CategoriesScreen.categories.length - 1)
+                    const SizedBox(height: 14),
                 ],
               ],
             ),
@@ -168,19 +208,156 @@ class CategoriesScreen extends StatelessWidget {
   }
 }
 
+class _SelectedDrinkCaffeineCard extends StatelessWidget {
+  const _SelectedDrinkCaffeineCard({
+    required this.drink,
+    required this.categoryName,
+    required this.dailyLimitMg,
+  });
+
+  final CategoryDrinkExample? drink;
+  final String? categoryName;
+  final int dailyLimitMg;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final selected = drink;
+
+    if (selected == null) {
+      return Card(
+        key: const ValueKey('selected_drink_caffeine_card'),
+        margin: EdgeInsets.zero,
+        color: colors.surfaceContainerLow,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.bolt_outlined, color: colors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Tap any drink below to display its exact caffeine amount '
+                  'in milligrams (mg).',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final sharePercent = ((selected.caffeineMg / dailyLimitMg) * 100).round();
+    final progress = (selected.caffeineMg / dailyLimitMg).clamp(0.0, 1.0);
+
+    return Container(
+      key: const ValueKey('selected_drink_caffeine_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SELECTED DRINK CAFFEINE AMOUNT',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onPrimaryContainer.withValues(alpha: 0.8),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      selected.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (categoryName != null)
+                      Text(
+                        categoryName!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color:
+                              colors.onPrimaryContainer.withValues(alpha: 0.8),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${selected.caffeineMg} mg',
+                    key: const ValueKey('selected_drink_caffeine_mg'),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    'milligrams (mg)',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onPrimaryContainer.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor:
+                  colors.onPrimaryContainer.withValues(alpha: 0.16),
+              valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$sharePercent% of your $dailyLimitMg mg daily goal',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.category,
+    required this.selectedDrinkName,
     required this.todayMg,
     required this.todayCount,
-    this.onQuickLog,
+    required this.onSelectDrink,
   });
 
   final DrinkCategoryInfo category;
+  final String? selectedDrinkName;
   final int todayMg;
   final int todayCount;
-  final Future<void> Function(String name, String category, int caffeineMg)?
-      onQuickLog;
+  final Future<void> Function(CategoryDrinkExample drink, String categoryName)
+      onSelectDrink;
 
   @override
   Widget build(BuildContext context) {
@@ -288,19 +465,14 @@ class _CategoryCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final example in category.examples)
-                  ActionChip(
+                  ChoiceChip(
                     key: ValueKey(
                       'category_log_${example.name.toLowerCase()}',
                     ),
                     avatar: const Icon(Icons.add_rounded, size: 16),
                     label: Text('${example.name} · ${example.caffeineMg} mg'),
-                    onPressed: onQuickLog == null
-                        ? null
-                        : () => onQuickLog!(
-                              example.name,
-                              category.name,
-                              example.caffeineMg,
-                            ),
+                    selected: selectedDrinkName == example.name,
+                    onSelected: (_) => onSelectDrink(example, category.name),
                   ),
               ],
             ),
