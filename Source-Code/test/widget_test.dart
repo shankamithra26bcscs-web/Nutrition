@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/models/caffeine_entry.dart';
 import 'package:rainwater_calculator/screens/profile_screen.dart';
 
 void main() {
@@ -304,6 +305,53 @@ void main() {
       prefs.getString(RainWaterApp.caffeineEntriesKey),
       contains('"category":"Tea"'),
     );
+  });
+
+  testWidgets(
+      'Daily caffeine tracker displays total consumed today and breakdown',
+      (tester) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      RainWaterApp(
+        showWelcome: false,
+        showRegistration: false,
+        initialEntries: [
+          CaffeineEntry(
+            id: '1',
+            name: 'Espresso',
+            category: 'Coffee',
+            quantity: 1,
+            caffeineMg: 63,
+            timestamp: now,
+          ),
+          CaffeineEntry(
+            id: '2',
+            name: 'Green Tea',
+            category: 'Tea',
+            quantity: 1,
+            caffeineMg: 28,
+            timestamp: now,
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('History').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daily Caffeine Tracker'), findsOneWidget);
+    expect(find.text('Total consumed today'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('daily_tracker_total_mg')),
+      findsOneWidget,
+    );
+    expect(find.text('91 mg'), findsWidgets);
+    expect(find.text('2 drinks today · 309 mg remaining'), findsOneWidget);
+    expect(find.text("Today's breakdown"), findsOneWidget);
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(find.text('Tea'), findsOneWidget);
+    expect(find.text('Espresso'), findsOneWidget);
+    expect(find.text('Green Tea'), findsOneWidget);
   });
 
   testWidgets('App shell renders navigation', (tester) async {
