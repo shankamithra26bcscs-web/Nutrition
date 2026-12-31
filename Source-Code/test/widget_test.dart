@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/screens/profile_screen.dart';
 
 void main() {
   setUp(() {
@@ -128,6 +129,64 @@ void main() {
     expect(prefs.getString(RainWaterApp.userEmailKey), 'alex@example.com');
   });
 
+  testWidgets('Profile screen displays and edits personal information',
+      (tester) async {
+    await tester.pumpWidget(
+      const RainWaterApp(
+        showWelcome: false,
+        showRegistration: false,
+        initialProfile: UserProfileData(
+          name: 'Alex Rivera',
+          email: 'alex@example.com',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alex Rivera'), findsWidgets);
+    expect(find.text('alex@example.com'), findsWidgets);
+    expect(find.text('Daily goal: 400 mg'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('profile_edit_button')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('profile_name_field')),
+      'Samira Patel',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile_phone_field')),
+      '+1 555 010 2030',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile_limit_field')),
+      '300',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile_bio_field')),
+      'Cold brew fan',
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('profile_save_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('profile_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Samira Patel'), findsWidgets);
+    expect(find.text('+1 555 010 2030'), findsOneWidget);
+    expect(find.text('Daily goal: 300 mg'), findsOneWidget);
+    expect(find.text('Cold brew fan'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(RainWaterApp.userNameKey), 'Samira Patel');
+    expect(prefs.getString(RainWaterApp.userPhoneKey), '+1 555 010 2030');
+    expect(prefs.getInt(RainWaterApp.dailyLimitKey), 300);
+    expect(prefs.getString(RainWaterApp.userBioKey), 'Cold brew fan');
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),
@@ -136,5 +195,6 @@ void main() {
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
   });
 }
