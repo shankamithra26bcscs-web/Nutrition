@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'caffeine_limit_settings_screen.dart';
+import 'guide_screen.dart';
 import 'reminder_settings_screen.dart';
 
 class UserProfileData {
@@ -379,6 +380,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    color: colors.surfaceContainerLow,
+                    child: ListTile(
+                      key: const ValueKey('profile_health_guide_tile'),
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.health_and_safety_outlined,
+                          color: colors.onPrimaryContainer,
+                          size: 20,
+                        ),
+                      ),
+                      title: const Text(
+                        'Health Information',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'Caffeine guide & responsible consumption tips',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const GuideScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 16),
                 ],
                 Card(
