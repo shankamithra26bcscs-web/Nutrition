@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/caffeine_entry.dart';
-import 'screens/calculator_screen.dart';
+import 'screens/add_drink_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
@@ -71,15 +71,33 @@ class _RainWaterAppState extends State<RainWaterApp> {
   }
 
   Future<void> _addQuickDrink(String name, int caffeineMg) async {
-    final now = DateTime.now();
+    await _addDrinkEntry(name, caffeineMg, DateTime.now());
+  }
+
+  Future<void> _addDrinkEntry(
+    String name,
+    int caffeineMg,
+    DateTime timestamp,
+  ) async {
     final entry = CaffeineEntry(
-      id: '${now.microsecondsSinceEpoch}',
+      id: '${DateTime.now().microsecondsSinceEpoch}',
       name: name,
       caffeineMg: caffeineMg,
-      timestamp: now,
+      timestamp: timestamp,
     );
     setState(() => _entries = [..._entries, entry]);
     await _persistEntries();
+  }
+
+  Future<void> _addDrinkFromScreen(
+    String name,
+    int caffeineMg,
+    DateTime timestamp,
+  ) async {
+    await _addDrinkEntry(name, caffeineMg, timestamp);
+    if (mounted) {
+      setState(() => _selectedIndex = 0);
+    }
   }
 
   Future<void> _removeEntry(String id) async {
@@ -161,18 +179,28 @@ class _RainWaterAppState extends State<RainWaterApp> {
 
   @override
   Widget build(BuildContext context) {
+    final todayEntries = _todayEntries;
+    final todayTotalMg = todayEntries.fold<int>(
+      0,
+      (sum, entry) => sum + entry.caffeineMg,
+    );
+
     final destinations = <Widget>[
       DashboardScreen(
         onCalculate: () => setState(() => _selectedIndex = 1),
         userName: _profile.name,
         dailyLimitMg: _profile.dailyCaffeineLimitMg,
-        todayEntries: _todayEntries,
+        todayEntries: todayEntries,
         onQuickAdd: _addQuickDrink,
         onRemoveEntry: _removeEntry,
         onOpenHistory: () => setState(() => _selectedIndex = 2),
         onOpenProfile: () => setState(() => _selectedIndex = 4),
       ),
-      const CalculatorScreen(),
+      AddDrinkScreen(
+        onAddDrink: _addDrinkFromScreen,
+        todayTotalMg: todayTotalMg,
+        dailyLimitMg: _profile.dailyCaffeineLimitMg,
+      ),
       const HistoryScreen(),
       const GuideScreen(),
       ProfileScreen(
@@ -190,7 +218,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
         onDestinationSelected: (index) => setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
+          NavigationDestination(icon: Icon(Icons.add_circle_outline_rounded), selectedIcon: Icon(Icons.add_circle_rounded), label: 'Add Drink'),
           NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
           NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
           NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),

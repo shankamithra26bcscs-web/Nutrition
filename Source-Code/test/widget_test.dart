@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Caffeine Log'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
+    expect(find.text('Add Drink'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);
 
@@ -218,12 +218,50 @@ void main() {
     expect(prefs.getString(RainWaterApp.caffeineEntriesKey), isNotEmpty);
   });
 
+  testWidgets('Add Drink screen logs custom drink and updates dashboard',
+      (tester) async {
+    await tester.pumpWidget(
+      const RainWaterApp(showWelcome: false, showRegistration: false),
+    );
+
+    await tester.tap(find.text('Add Drink'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log a drink'), findsOneWidget);
+    expect(find.text('Popular drinks'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('preset_cold brew')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('155 mg'), findsWidgets);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('serving_2.0')));
+    await tester.tap(find.byKey(const ValueKey('serving_2.0')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('310 mg'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('add_drink_submit_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('add_drink_submit_button')));
+    await tester.pumpAndSettle();
+
+    // Returns to dashboard with the new entry reflected.
+    expect(find.text('Caffeine Log'), findsOneWidget);
+    expect(find.text('310 mg'), findsWidgets);
+    expect(find.text('Cold Brew'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(RainWaterApp.caffeineEntriesKey), isNotEmpty);
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),
     );
     expect(find.text('Caffeine Log'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
+    expect(find.text('Add Drink'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
