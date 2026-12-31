@@ -4,6 +4,10 @@ import '../models/caffeine_entry.dart';
 import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
 
+enum _DateFilter { all, today, last7Days, last30Days, custom }
+
+enum _CaffeineFilter { all, low, medium, high }
+
 class DrinkHistoryScreen extends StatefulWidget {
   const DrinkHistoryScreen({
     super.key,
@@ -26,6 +30,9 @@ class _DrinkHistoryScreenState extends State<DrinkHistoryScreen> {
   final _searchController = TextEditingController();
   late List<CaffeineEntry> _entries = List.of(widget.entries);
   String _selectedCategory = 'All';
+  _DateFilter _selectedDateFilter = _DateFilter.all;
+  DateTimeRange? _customDateRange;
+  _CaffeineFilter _selectedCaffeineFilter = _CaffeineFilter.all;
 
   static const _monthNames = <String>[
     'Jan',
@@ -100,6 +107,235 @@ class _DrinkHistoryScreenState extends State<DrinkHistoryScreen> {
       return true;
     }
     return false;
+  }
+
+  bool _matchesDateFilter(CaffeineEntry entry, DateTime now) {
+    final entryDay = DateTime(
+      entry.timestamp.year,
+      entry.timestamp.month,
+      entry.timestamp.day,
+    );
+    final today = DateTime(now.year, now.month, now.day);
+    return switch (_selectedDateFilter) {
+      _DateFilter.all => true,
+      _DateFilter.today => _isSameDay(entryDay, today),
+      _DateFilter.last7Days =>
+        !entryDay.isBefore(today.subtract(const Duration(days: 6))) &&
+            !entryDay.isAfter(today),
+      _DateFilter.last30Days =>
+        !entryDay.isBefore(today.subtract(const Duration(days: 29))) &&
+            !entryDay.isAfter(today),
+      _DateFilter.custom => _customDateRange == null
+          ? true
+          : !entryDay.isBefore(
+                DateTime(
+                  _customDateRange!.start.year,
+                  _customDateRange!.start.month,
+                  _customDateRange!.start.day,
+                ),
+              ) &&
+              !entryDay.isAfter(
+                DateTime(
+                  _customDateRange!.end.year,
+                  _customDateRange!.end.month,
+                  _customDateRange!.end.day,
+                ),
+              ),
+    };
+  }
+
+  bool _matchesCaffeineFilter(CaffeineEntry entry) {
+    return switch (_selectedCaffeineFilter) {
+      _CaffeineFilter.all => true,
+      _CaffeineFilter.low => entry.caffeineMg <= 50,
+      _CaffeineFilter.medium =>
+        entry.caffeineMg >= 51 && entry.caffeineMg <= 120,
+      _CaffeineFilter.high => entry.caffeineMg > 120,
+    };
+  }
+
+  String _dateFilterLabel() {
+    return switch (_selectedDateFilter) {
+      _DateFilter.all => 'Date: All',
+      _DateFilter.today => 'Date: Today',
+      _DateFilter.last7Days => 'Date: 7 days',
+      _DateFilter.last30Days => 'Date: 30 days',
+      _DateFilter.custom => _customDateRange == null
+          ? 'Date: Custom'
+          : '${_monthNames[_customDateRange!.start.month - 1]} '
+              '${_customDateRange!.start.day} – '
+              '${_monthNames[_customDateRange!.end.month - 1]} '
+              '${_customDateRange!.end.day}',
+    };
+  }
+
+  String _caffeineFilterLabel() {
+    return switch (_selectedCaffeineFilter) {
+      _CaffeineFilter.all => 'Caffeine: Any',
+      _CaffeineFilter.low => 'Caffeine: ≤ 50 mg',
+      _CaffeineFilter.medium => 'Caffeine: 51–120 mg',
+      _CaffeineFilter.high => 'Caffeine: > 120 mg',
+    };
+  }
+
+  bool get _hasActiveFilters =>
+      _searchController.text.trim().isNotEmpty ||
+      _selectedCategory != 'All' ||
+      _selectedDateFilter != _DateFilter.all ||
+      _selectedCaffeineFilter != _CaffeineFilter.all;
+
+  void _resetFilters() {
+    setState(() {
+      _searchController.clear();
+      _selectedCategory = 'All';
+      _selectedDateFilter = _DateFilter.all;
+      _customDateRange = null;
+      _selectedCaffeineFilter = _CaffeineFilter.all;
+    });
+  }
+
+  Future<void> _openDateFilterSheet() async {
+    final choice = await showModalBottomSheet<_DateFilter>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Filter by date',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              ListTile(
+                key: const ValueKey('date_filter_all'),
+                leading: const Icon(Icons.date_range_outlined),
+                title: const Text('All dates'),
+                selected: _selectedDateFilter == _DateFilter.all,
+                onTap: () => Navigator.of(sheetContext).pop(_DateFilter.all),
+              ),
+              ListTile(
+                key: const ValueKey('date_filter_today'),
+                leading: const Icon(Icons.today_rounded),
+                title: const Text('Today'),
+                selected: _selectedDateFilter == _DateFilter.today,
+                onTap: () => Navigator.of(sheetContext).pop(_DateFilter.today),
+              ),
+              ListTile(
+                key: const ValueKey('date_filter_last7'),
+                leading: const Icon(Icons.view_week_outlined),
+                title: const Text('Last 7 days'),
+                selected: _selectedDateFilter == _DateFilter.last7Days,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_DateFilter.last7Days),
+              ),
+              ListTile(
+                key: const ValueKey('date_filter_last30'),
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: const Text('Last 30 days'),
+                selected: _selectedDateFilter == _DateFilter.last30Days,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_DateFilter.last30Days),
+              ),
+              ListTile(
+                key: const ValueKey('date_filter_custom'),
+                leading: const Icon(Icons.edit_calendar_outlined),
+                title: const Text('Custom date range'),
+                selected: _selectedDateFilter == _DateFilter.custom,
+                onTap: () => Navigator.of(sheetContext).pop(_DateFilter.custom),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (choice == null || !mounted) {
+      return;
+    }
+    if (choice == _DateFilter.custom) {
+      final now = DateTime.now();
+      final picked = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(now.year - 2),
+        lastDate: now,
+        initialDateRange: _customDateRange,
+      );
+      if (picked != null && mounted) {
+        setState(() {
+          _selectedDateFilter = _DateFilter.custom;
+          _customDateRange = picked;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _selectedDateFilter = choice;
+      _customDateRange = null;
+    });
+  }
+
+  Future<void> _openCaffeineFilterSheet() async {
+    final choice = await showModalBottomSheet<_CaffeineFilter>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Filter by caffeine amount',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              ListTile(
+                key: const ValueKey('caffeine_filter_all'),
+                leading: const Icon(Icons.filter_list_off_rounded),
+                title: const Text('Any amount'),
+                selected: _selectedCaffeineFilter == _CaffeineFilter.all,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_CaffeineFilter.all),
+              ),
+              ListTile(
+                key: const ValueKey('caffeine_filter_low'),
+                leading: const Icon(Icons.battery_2_bar_rounded),
+                title: const Text('Low (≤ 50 mg)'),
+                selected: _selectedCaffeineFilter == _CaffeineFilter.low,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_CaffeineFilter.low),
+              ),
+              ListTile(
+                key: const ValueKey('caffeine_filter_medium'),
+                leading: const Icon(Icons.battery_5_bar_rounded),
+                title: const Text('Medium (51–120 mg)'),
+                selected: _selectedCaffeineFilter == _CaffeineFilter.medium,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_CaffeineFilter.medium),
+              ),
+              ListTile(
+                key: const ValueKey('caffeine_filter_high'),
+                leading: const Icon(Icons.bolt_rounded),
+                title: const Text('High (> 120 mg)'),
+                selected: _selectedCaffeineFilter == _CaffeineFilter.high,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_CaffeineFilter.high),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (choice == null || !mounted) {
+      return;
+    }
+    setState(() => _selectedCaffeineFilter = choice);
   }
 
   IconData _categoryIcon(String category) {
@@ -200,6 +436,12 @@ class _DrinkHistoryScreenState extends State<DrinkHistoryScreen> {
       if (!_matchesCategoryFilter(entry)) {
         return false;
       }
+      if (!_matchesDateFilter(entry, now)) {
+        return false;
+      }
+      if (!_matchesCaffeineFilter(entry)) {
+        return false;
+      }
       if (query.isEmpty) {
         return true;
       }
@@ -295,6 +537,34 @@ class _DrinkHistoryScreenState extends State<DrinkHistoryScreen> {
                       ],
                     ],
                   ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChip(
+                      key: const ValueKey('history_date_filter_chip'),
+                      avatar: const Icon(Icons.calendar_today_rounded, size: 16),
+                      label: Text(_dateFilterLabel()),
+                      selected: _selectedDateFilter != _DateFilter.all,
+                      onSelected: (_) => _openDateFilterSheet(),
+                    ),
+                    FilterChip(
+                      key: const ValueKey('history_caffeine_filter_chip'),
+                      avatar: const Icon(Icons.bolt_rounded, size: 16),
+                      label: Text(_caffeineFilterLabel()),
+                      selected: _selectedCaffeineFilter != _CaffeineFilter.all,
+                      onSelected: (_) => _openCaffeineFilterSheet(),
+                    ),
+                    if (_hasActiveFilters)
+                      ActionChip(
+                        key: const ValueKey('history_reset_filters_button'),
+                        avatar: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text('Reset'),
+                        onPressed: _resetFilters,
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 Container(
