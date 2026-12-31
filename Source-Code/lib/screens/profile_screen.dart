@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'caffeine_limit_settings_screen.dart';
 import 'guide_screen.dart';
 import 'reminder_settings_screen.dart';
+import 'settings_screen.dart';
 
 class UserProfileData {
   const UserProfileData({
@@ -44,6 +45,12 @@ class ProfileScreen extends StatefulWidget {
     this.onSignOut,
     this.reminderSettings = const ReminderSettings(),
     this.onSaveReminderSettings,
+    this.preferences = const AppPreferences(),
+    this.onSavePreferences,
+    this.themeMode = ThemeMode.system,
+    this.onThemeModeChanged,
+    this.onClearHistory,
+    this.onResetPreferences,
   });
 
   final UserProfileData profile;
@@ -52,6 +59,12 @@ class ProfileScreen extends StatefulWidget {
   final ReminderSettings reminderSettings;
   final Future<void> Function(ReminderSettings settings)?
       onSaveReminderSettings;
+  final AppPreferences preferences;
+  final Future<void> Function(AppPreferences preferences)? onSavePreferences;
+  final ThemeMode themeMode;
+  final Future<void> Function(ThemeMode mode)? onThemeModeChanged;
+  final VoidCallback? onClearHistory;
+  final Future<void> Function()? onResetPreferences;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -215,13 +228,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
-          if (!_isEditing)
+          if (!_isEditing) ...[
+            if (widget.onSaveReminderSettings != null &&
+                widget.onSavePreferences != null &&
+                widget.onThemeModeChanged != null)
+              IconButton(
+                key: const ValueKey('profile_settings_button'),
+                tooltip: 'Settings',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SettingsScreen(
+                        profile: widget.profile,
+                        reminderSettings: widget.reminderSettings,
+                        preferences: widget.preferences,
+                        themeMode: widget.themeMode,
+                        onSaveProfile: widget.onSave,
+                        onSaveReminderSettings: widget.onSaveReminderSettings!,
+                        onSavePreferences: widget.onSavePreferences!,
+                        onThemeModeChanged: widget.onThemeModeChanged!,
+                        onClearHistory: widget.onClearHistory,
+                        onResetPreferences: widget.onResetPreferences,
+                        onSignOut: widget.onSignOut,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.settings_outlined),
+              ),
             TextButton.icon(
               key: const ValueKey('profile_edit_button'),
               onPressed: _startEditing,
               icon: const Icon(Icons.edit_outlined, size: 18),
               label: const Text('Edit'),
             ),
+          ],
         ],
       ),
       body: SafeArea(

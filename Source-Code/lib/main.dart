@@ -7,6 +7,15 @@ import 'app.dart';
 import 'models/caffeine_entry.dart';
 import 'screens/profile_screen.dart';
 import 'screens/reminder_settings_screen.dart';
+import 'screens/settings_screen.dart';
+
+ThemeMode _parseThemeMode(String? raw) {
+  return switch (raw) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,6 +24,8 @@ Future<void> main() async {
   var profile = const UserProfileData(name: '', email: '');
   var entries = <CaffeineEntry>[];
   var reminderSettings = const ReminderSettings();
+  var preferences = const AppPreferences();
+  var themeMode = ThemeMode.system;
   try {
     final prefs = await SharedPreferences.getInstance();
     showWelcome = !(prefs.getBool(RainWaterApp.welcomeSeenKey) ?? false);
@@ -40,6 +51,11 @@ Future<void> main() async {
     if (rawReminders != null && rawReminders.isNotEmpty) {
       reminderSettings = ReminderSettings.fromJson(jsonDecode(rawReminders));
     }
+    final rawPrefs = prefs.getString(RainWaterApp.appPreferencesKey);
+    if (rawPrefs != null && rawPrefs.isNotEmpty) {
+      preferences = AppPreferences.fromJson(jsonDecode(rawPrefs));
+    }
+    themeMode = _parseThemeMode(prefs.getString(RainWaterApp.themeModeKey));
   } catch (_) {
     showWelcome = true;
     showRegistration = true;
@@ -51,6 +67,8 @@ Future<void> main() async {
       initialProfile: profile,
       initialEntries: entries,
       initialReminderSettings: reminderSettings,
+      initialPreferences: preferences,
+      initialThemeMode: themeMode,
     ),
   );
 }

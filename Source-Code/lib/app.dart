@@ -12,6 +12,7 @@ import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/registration_screen.dart';
 import 'screens/reminder_settings_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -25,6 +26,8 @@ class RainWaterApp extends StatefulWidget {
     this.initialProfile = const UserProfileData(name: '', email: ''),
     this.initialEntries = const [],
     this.initialReminderSettings = const ReminderSettings(),
+    this.initialPreferences = const AppPreferences(),
+    this.initialThemeMode = ThemeMode.system,
   });
 
   static const String welcomeSeenKey = 'has_seen_welcome';
@@ -36,12 +39,16 @@ class RainWaterApp extends StatefulWidget {
   static const String dailyLimitKey = 'daily_caffeine_limit_mg';
   static const String caffeineEntriesKey = 'caffeine_entries';
   static const String reminderSettingsKey = 'reminder_settings';
+  static const String appPreferencesKey = 'app_preferences';
+  static const String themeModeKey = 'app_theme_mode';
 
   final bool showWelcome;
   final bool showRegistration;
   final UserProfileData initialProfile;
   final List<CaffeineEntry> initialEntries;
   final ReminderSettings initialReminderSettings;
+  final AppPreferences initialPreferences;
+  final ThemeMode initialThemeMode;
 
   @override
   State<RainWaterApp> createState() => _RainWaterAppState();
@@ -49,13 +56,14 @@ class RainWaterApp extends StatefulWidget {
 
 class _RainWaterAppState extends State<RainWaterApp> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
-  final ThemeMode _themeMode = ThemeMode.system;
+  late ThemeMode _themeMode = widget.initialThemeMode;
   late _AppStep _step = widget.showWelcome
       ? _AppStep.welcome
       : (widget.showRegistration ? _AppStep.registration : _AppStep.home);
   late UserProfileData _profile = widget.initialProfile;
   late List<CaffeineEntry> _entries = List.of(widget.initialEntries);
   late ReminderSettings _reminderSettings = widget.initialReminderSettings;
+  late AppPreferences _preferences = widget.initialPreferences;
   int _selectedIndex = 0;
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -173,6 +181,45 @@ class _RainWaterAppState extends State<RainWaterApp> {
       );
     } catch (_) {
       // Non-fatal: keep settings in memory if local storage fails.
+    }
+  }
+
+  Future<void> _savePreferences(AppPreferences preferences) async {
+    setState(() => _preferences = preferences);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        RainWaterApp.appPreferencesKey,
+        jsonEncode(preferences.toJson()),
+      );
+    } catch (_) {
+      // Non-fatal: keep preferences in memory if local storage fails.
+    }
+  }
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(RainWaterApp.themeModeKey, mode.name);
+    } catch (_) {
+      // Non-fatal: keep theme mode in memory if local storage fails.
+    }
+  }
+
+  Future<void> _resetPreferences() async {
+    setState(() {
+      _themeMode = ThemeMode.system;
+      _preferences = const AppPreferences();
+      _reminderSettings = const ReminderSettings();
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(RainWaterApp.themeModeKey);
+      await prefs.remove(RainWaterApp.appPreferencesKey);
+      await prefs.remove(RainWaterApp.reminderSettingsKey);
+    } catch (_) {
+      // Non-fatal.
     }
   }
 
@@ -329,6 +376,12 @@ class _RainWaterAppState extends State<RainWaterApp> {
         onSignOut: _signOut,
         reminderSettings: _reminderSettings,
         onSaveReminderSettings: _saveReminderSettings,
+        preferences: _preferences,
+        onSavePreferences: _savePreferences,
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
+        onClearHistory: _clearAllEntries,
+        onResetPreferences: _resetPreferences,
       ),
     ];
 
