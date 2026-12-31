@@ -15,6 +15,24 @@ class CaffeineEntry {
   final String category;
   final int quantity;
 
+  CaffeineEntry copyWith({
+    String? id,
+    String? name,
+    int? caffeineMg,
+    DateTime? timestamp,
+    String? category,
+    int? quantity,
+  }) {
+    return CaffeineEntry(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      caffeineMg: caffeineMg ?? this.caffeineMg,
+      timestamp: timestamp ?? this.timestamp,
+      category: category ?? this.category,
+      quantity: quantity ?? this.quantity,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

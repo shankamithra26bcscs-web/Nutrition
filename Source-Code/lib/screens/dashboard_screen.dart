@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/edit_drink_dialog.dart';
 
 class _QuickDrinkOption {
   const _QuickDrinkOption({
@@ -23,6 +24,7 @@ class DashboardScreen extends StatelessWidget {
     this.todayEntries = const [],
     this.onQuickAdd,
     this.onRemoveEntry,
+    this.onEditEntry,
     this.onOpenProfile,
     this.onOpenHistory,
   });
@@ -33,6 +35,7 @@ class DashboardScreen extends StatelessWidget {
   final List<CaffeineEntry> todayEntries;
   final void Function(String name, int caffeineMg)? onQuickAdd;
   final void Function(String id)? onRemoveEntry;
+  final Future<void> Function(CaffeineEntry entry)? onEditEntry;
   final VoidCallback? onOpenProfile;
   final VoidCallback? onOpenHistory;
 
@@ -74,6 +77,24 @@ class DashboardScreen extends StatelessWidget {
       return 'Close to limit';
     }
     return 'On track';
+  }
+
+  Future<void> _editEntry(BuildContext context, CaffeineEntry entry) async {
+    final updated = await showEditDrinkDialog(context, entry);
+    if (updated == null) {
+      return;
+    }
+    await onEditEntry?.call(updated);
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Updated ${updated.name} (${updated.caffeineMg} mg)'),
+        ),
+      );
   }
 
   IconData _drinkIcon(CaffeineEntry entry) {
@@ -433,6 +454,19 @@ class DashboardScreen extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
+                              if (onEditEntry != null)
+                                IconButton(
+                                  key: ValueKey(
+                                    'dashboard_edit_entry_${sortedEntries[i].id}',
+                                  ),
+                                  tooltip: 'Edit drink details',
+                                  onPressed: () =>
+                                      _editEntry(context, sortedEntries[i]),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                  ),
+                                ),
                               if (onRemoveEntry != null)
                                 IconButton(
                                   tooltip: 'Remove entry',

@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/edit_drink_dialog.dart';
 import '../widgets/monthly_caffeine_report.dart';
 import '../widgets/weekly_caffeine_chart.dart';
+import 'drink_history_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({
@@ -10,11 +12,15 @@ class HistoryScreen extends StatelessWidget {
     this.entries = const [],
     this.dailyLimitMg = 400,
     this.onRemoveEntry,
+    this.onEditEntry,
+    this.onClearAll,
   });
 
   final List<CaffeineEntry> entries;
   final int dailyLimitMg;
   final void Function(String id)? onRemoveEntry;
+  final Future<void> Function(CaffeineEntry entry)? onEditEntry;
+  final VoidCallback? onClearAll;
 
   static const _monthNames = <String>[
     'Jan',
@@ -48,6 +54,26 @@ class HistoryScreen extends StatelessWidget {
       return 'Yesterday · ${_formatDate(date)}';
     }
     return _formatDate(date);
+  }
+
+  Future<void> _editEntry(BuildContext context, CaffeineEntry entry) async {
+    final updatedEntry = await showEditDrinkDialog(context, entry);
+    if (updatedEntry == null) {
+      return;
+    }
+    await onEditEntry?.call(updatedEntry);
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Updated ${updatedEntry.name} (${updatedEntry.caffeineMg} mg)',
+          ),
+        ),
+      );
   }
 
   String _formatTime(DateTime time) {
@@ -288,11 +314,33 @@ class HistoryScreen extends StatelessWidget {
                   referenceDate: now,
                 ),
                 const SizedBox(height: 22),
-                Text(
-                  'Daily log history',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Daily log history',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const ValueKey('open_full_history_button'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DrinkHistoryScreen(
+                              entries: entries,
+                              onRemoveEntry: onRemoveEntry,
+                              onEditEntry: onEditEntry,
+                              onClearAll: onClearAll,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.list_alt_rounded, size: 18),
+                      label: const Text('View all'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 if (sortedDays.isEmpty)
@@ -431,12 +479,30 @@ class HistoryScreen extends StatelessWidget {
                                     children: [
                                       Text(
                                         '${dayEntries[i].caffeineMg} mg',
+                                        key: ValueKey(
+                                          'history_entry_caffeine_${dayEntries[i].id}',
+                                        ),
                                         style: theme.textTheme.titleSmall
                                             ?.copyWith(
                                           color: colors.primary,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
+                                      if (onEditEntry != null)
+                                        IconButton(
+                                          key: ValueKey(
+                                            'history_edit_entry_${dayEntries[i].id}',
+                                          ),
+                                          tooltip: 'Edit drink details',
+                                          onPressed: () => _editEntry(
+                                            context,
+                                            dayEntries[i],
+                                          ),
+                                          icon: const Icon(
+                                            Icons.edit_outlined,
+                                            size: 18,
+                                          ),
+                                        ),
                                       if (onRemoveEntry != null)
                                         IconButton(
                                           tooltip: 'Remove entry',

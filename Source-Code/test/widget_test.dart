@@ -454,6 +454,63 @@ void main() {
     expect(find.text('Coffee'), findsWidgets);
   });
 
+  testWidgets(
+      'Drink History page displays previously added drinks, dates, and filters',
+      (tester) async {
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    await tester.pumpWidget(
+      RainWaterApp(
+        showWelcome: false,
+        showRegistration: false,
+        initialEntries: [
+          CaffeineEntry(
+            id: 'h1',
+            name: 'Americano',
+            category: 'Coffee',
+            quantity: 1,
+            caffeineMg: 95,
+            timestamp: now,
+          ),
+          CaffeineEntry(
+            id: 'h2',
+            name: 'Matcha Latte',
+            category: 'Tea',
+            quantity: 2,
+            caffeineMg: 140,
+            timestamp: yesterday,
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('History').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('open_full_history_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('open_full_history_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drink History'), findsOneWidget);
+    expect(find.text('3 drinks logged'), findsOneWidget);
+    expect(find.text('235 mg total'), findsOneWidget);
+    expect(find.text('Americano'), findsOneWidget);
+    expect(find.text('Matcha Latte'), findsOneWidget);
+    expect(find.text('95 mg'), findsWidgets);
+    expect(find.text('140 mg'), findsWidgets);
+
+    // Filter by Tea category.
+    await tester.tap(find.byKey(const ValueKey('history_filter_tea')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 drinks logged'), findsOneWidget);
+    expect(find.text('140 mg total'), findsOneWidget);
+    expect(find.text('Matcha Latte'), findsOneWidget);
+    expect(find.text('Americano'), findsNothing);
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),

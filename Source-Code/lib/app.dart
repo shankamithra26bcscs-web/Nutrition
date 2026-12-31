@@ -143,6 +143,20 @@ class _RainWaterAppState extends State<RainWaterApp> {
     await _persistEntries();
   }
 
+  Future<void> _updateEntry(CaffeineEntry updatedEntry) async {
+    setState(() {
+      _entries = _entries
+          .map((entry) => entry.id == updatedEntry.id ? updatedEntry : entry)
+          .toList();
+    });
+    await _persistEntries();
+  }
+
+  Future<void> _clearAllEntries() async {
+    setState(() => _entries = []);
+    await _persistEntries();
+  }
+
   Future<void> _completeWelcome() async {
     setState(() {
       _step =
@@ -231,6 +245,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
         todayEntries: todayEntries,
         onQuickAdd: _addQuickDrink,
         onRemoveEntry: _removeEntry,
+        onEditEntry: _updateEntry,
         onOpenHistory: () => setState(() => _selectedIndex = 2),
         onOpenProfile: () => setState(() => _selectedIndex = 4),
       ),
@@ -243,6 +258,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
         entries: _entries,
         dailyLimitMg: _profile.dailyCaffeineLimitMg,
         onRemoveEntry: _removeEntry,
+        onEditEntry: _updateEntry,
+        onClearAll: _clearAllEntries,
       ),
       CategoriesScreen(
         todayEntries: todayEntries,
