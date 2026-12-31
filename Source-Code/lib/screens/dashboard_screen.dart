@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
 
 class _QuickDrinkOption {
@@ -93,6 +94,24 @@ class DashboardScreen extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text('Updated ${updated.name} (${updated.caffeineMg} mg)'),
+        ),
+      );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, CaffeineEntry entry) async {
+    final confirmed = await confirmDeleteDrinkDialog(context, entry);
+    if (!confirmed) {
+      return;
+    }
+    onRemoveEntry?.call(entry.id);
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Deleted ${entry.name} (${entry.caffeineMg} mg)'),
         ),
       );
   }
@@ -469,13 +488,18 @@ class DashboardScreen extends StatelessWidget {
                                 ),
                               if (onRemoveEntry != null)
                                 IconButton(
-                                  tooltip: 'Remove entry',
-                                  onPressed: () =>
-                                      onRemoveEntry!(sortedEntries[i].id),
+                                  key: ValueKey(
+                                    'dashboard_delete_entry_${sortedEntries[i].id}',
+                                  ),
+                                  tooltip: 'Delete drink',
+                                  onPressed: () => _confirmDelete(
+                                    context,
+                                    sortedEntries[i],
+                                  ),
                                   icon: Icon(
-                                    Icons.close_rounded,
+                                    Icons.delete_outline_rounded,
                                     size: 18,
-                                    color: colors.onSurfaceVariant,
+                                    color: colors.error,
                                   ),
                                 ),
                             ],

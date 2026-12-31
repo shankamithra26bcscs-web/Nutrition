@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
 
 class DrinkHistoryScreen extends StatefulWidget {
@@ -118,11 +119,22 @@ class _DrinkHistoryScreenState extends State<DrinkHistoryScreen> {
     return Icons.local_cafe_rounded;
   }
 
-  void _removeEntry(String id) {
+  Future<void> _removeEntry(CaffeineEntry entry) async {
+    final confirmed = await confirmDeleteDrinkDialog(context, entry);
+    if (!confirmed || !mounted) {
+      return;
+    }
     setState(() {
-      _entries = _entries.where((entry) => entry.id != id).toList();
+      _entries = _entries.where((item) => item.id != entry.id).toList();
     });
-    widget.onRemoveEntry?.call(id);
+    widget.onRemoveEntry?.call(entry.id);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Deleted ${entry.name} (${entry.caffeineMg} mg)'),
+        ),
+      );
   }
 
   Future<void> _editEntry(CaffeineEntry entry) async {
@@ -465,14 +477,17 @@ class _DrinkHistoryScreenState extends State<DrinkHistoryScreen> {
                                         ),
                                       if (widget.onRemoveEntry != null)
                                         IconButton(
-                                          tooltip: 'Remove drink',
+                                          key: ValueKey(
+                                            'drink_history_delete_entry_${dayEntries[i].id}',
+                                          ),
+                                          tooltip: 'Delete drink',
                                           onPressed: () => _removeEntry(
-                                            dayEntries[i].id,
+                                            dayEntries[i],
                                           ),
                                           icon: Icon(
-                                            Icons.close_rounded,
+                                            Icons.delete_outline_rounded,
                                             size: 18,
-                                            color: colors.onSurfaceVariant,
+                                            color: colors.error,
                                           ),
                                         ),
                                     ],
