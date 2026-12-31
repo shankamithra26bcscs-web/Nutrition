@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/caffeine_entry.dart';
 import 'screens/add_drink_screen.dart';
+import 'screens/categories_screen.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
@@ -73,9 +73,24 @@ class _RainWaterAppState extends State<RainWaterApp> {
   Future<void> _addQuickDrink(String name, int caffeineMg) async {
     final category = switch (name.toLowerCase()) {
       'green tea' || 'black tea' => 'Tea',
-      'energy drink' => 'Energy Drink',
+      'energy drink' => 'Energy Drinks',
+      'cola' => 'Soft Drinks',
       _ => 'Coffee',
     };
+    await _addDrinkEntry(
+      name: name,
+      category: category,
+      quantity: 1,
+      caffeineMg: caffeineMg,
+      timestamp: DateTime.now(),
+    );
+  }
+
+  Future<void> _addCategoryDrink(
+    String name,
+    String category,
+    int caffeineMg,
+  ) async {
     await _addDrinkEntry(
       name: name,
       category: category,
@@ -225,7 +240,10 @@ class _RainWaterAppState extends State<RainWaterApp> {
         dailyLimitMg: _profile.dailyCaffeineLimitMg,
       ),
       const HistoryScreen(),
-      const GuideScreen(),
+      CategoriesScreen(
+        todayEntries: todayEntries,
+        onQuickLog: _addCategoryDrink,
+      ),
       ProfileScreen(
         profile: _profile,
         onSave: _saveProfile,
@@ -243,7 +261,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.add_circle_outline_rounded), selectedIcon: Icon(Icons.add_circle_rounded), label: 'Add Drink'),
           NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
+          NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category_rounded), label: 'Categories'),
           NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
         ],
       ),

@@ -61,7 +61,7 @@ void main() {
     expect(find.text('Caffeine Log'), findsOneWidget);
     expect(find.text('Add Drink'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(RainWaterApp.welcomeSeenKey), isTrue);
@@ -267,6 +267,37 @@ void main() {
     );
   });
 
+  testWidgets('Categories screen displays all categories and logs a drink',
+      (tester) async {
+    await tester.pumpWidget(
+      const RainWaterApp(showWelcome: false, showRegistration: false),
+    );
+
+    await tester.tap(find.text('Categories'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drink Categories'), findsOneWidget);
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(find.text('Tea'), findsOneWidget);
+    expect(find.text('Energy Drinks'), findsOneWidget);
+    expect(find.text('Soft Drinks'), findsOneWidget);
+    expect(find.text('Other Caffeinated Beverages'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('category_log_green tea')),
+    );
+    await tester.tap(find.byKey(const ValueKey('category_log_green tea')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Today: 28 mg (1)'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString(RainWaterApp.caffeineEntriesKey),
+      contains('"category":"Tea"'),
+    );
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),
@@ -274,7 +305,7 @@ void main() {
     expect(find.text('Caffeine Log'), findsOneWidget);
     expect(find.text('Add Drink'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 }

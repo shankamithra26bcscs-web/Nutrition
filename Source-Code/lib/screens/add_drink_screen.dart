@@ -49,9 +49,9 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
   static const categories = <String>[
     'Coffee',
     'Tea',
-    'Energy Drink',
-    'Soda',
-    'Other',
+    'Energy Drinks',
+    'Soft Drinks',
+    'Other Caffeinated Beverages',
   ];
 
   static const _presets = <_DrinkPreset>[
@@ -99,13 +99,13 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
     ),
     _DrinkPreset(
       name: 'Cola',
-      category: 'Soda',
+      category: 'Soft Drinks',
       caffeineMg: 34,
       icon: Icons.local_drink_rounded,
     ),
     _DrinkPreset(
       name: 'Energy Drink',
-      category: 'Energy Drink',
+      category: 'Energy Drinks',
       caffeineMg: 160,
       icon: Icons.bolt_rounded,
     ),

@@ -84,8 +84,11 @@ class DashboardScreen extends StatelessWidget {
     if (lower.contains('energy')) {
       return Icons.bolt_rounded;
     }
-    if (lower.contains('soda')) {
+    if (lower.contains('soft') || lower.contains('soda')) {
       return Icons.local_drink_rounded;
+    }
+    if (lower.contains('other')) {
+      return Icons.bubble_chart_rounded;
     }
     return Icons.local_cafe_rounded;
   }
