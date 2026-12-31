@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
 import '../widgets/caffeine_progress_bar.dart';
+import '../widgets/daily_caffeine_chart.dart';
 import '../widgets/daily_summary_card.dart';
 import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
@@ -322,6 +323,11 @@ class HistoryScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 20),
+                DailyCaffeineChart(
+                  todayEntries: todayEntries,
+                  dailyLimitMg: safeLimit,
+                ),
                 const SizedBox(height: 20),
                 WeeklyCaffeineChart(
                   entries: entries,
