@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models/caffeine_entry.dart';
 import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
@@ -19,6 +22,7 @@ class RainWaterApp extends StatefulWidget {
     this.showWelcome = true,
     this.showRegistration = true,
     this.initialProfile = const UserProfileData(name: '', email: ''),
+    this.initialEntries = const [],
   });
 
   static const String welcomeSeenKey = 'has_seen_welcome';
@@ -28,10 +32,12 @@ class RainWaterApp extends StatefulWidget {
   static const String userPhoneKey = 'user_phone';
   static const String userBioKey = 'user_bio';
   static const String dailyLimitKey = 'daily_caffeine_limit_mg';
+  static const String caffeineEntriesKey = 'caffeine_entries';
 
   final bool showWelcome;
   final bool showRegistration;
   final UserProfileData initialProfile;
+  final List<CaffeineEntry> initialEntries;
 
   @override
   State<RainWaterApp> createState() => _RainWaterAppState();
@@ -43,7 +49,43 @@ class _RainWaterAppState extends State<RainWaterApp> {
       ? _AppStep.welcome
       : (widget.showRegistration ? _AppStep.registration : _AppStep.home);
   late UserProfileData _profile = widget.initialProfile;
+  late List<CaffeineEntry> _entries = List.of(widget.initialEntries);
   int _selectedIndex = 0;
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  List<CaffeineEntry> get _todayEntries {
+    final now = DateTime.now();
+    return _entries.where((entry) => _isSameDay(entry.timestamp, now)).toList();
+  }
+
+  Future<void> _persistEntries() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(_entries.map((e) => e.toJson()).toList());
+      await prefs.setString(RainWaterApp.caffeineEntriesKey, encoded);
+    } catch (_) {
+      // Non-fatal: keep entries in memory if local storage fails.
+    }
+  }
+
+  Future<void> _addQuickDrink(String name, int caffeineMg) async {
+    final now = DateTime.now();
+    final entry = CaffeineEntry(
+      id: '${now.microsecondsSinceEpoch}',
+      name: name,
+      caffeineMg: caffeineMg,
+      timestamp: now,
+    );
+    setState(() => _entries = [..._entries, entry]);
+    await _persistEntries();
+  }
+
+  Future<void> _removeEntry(String id) async {
+    setState(() => _entries = _entries.where((e) => e.id != id).toList());
+    await _persistEntries();
+  }
 
   Future<void> _completeWelcome() async {
     setState(() {
@@ -120,7 +162,16 @@ class _RainWaterAppState extends State<RainWaterApp> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
+      DashboardScreen(
+        onCalculate: () => setState(() => _selectedIndex = 1),
+        userName: _profile.name,
+        dailyLimitMg: _profile.dailyCaffeineLimitMg,
+        todayEntries: _todayEntries,
+        onQuickAdd: _addQuickDrink,
+        onRemoveEntry: _removeEntry,
+        onOpenHistory: () => setState(() => _selectedIndex = 2),
+        onOpenProfile: () => setState(() => _selectedIndex = 4),
+      ),
       const CalculatorScreen(),
       const HistoryScreen(),
       const GuideScreen(),

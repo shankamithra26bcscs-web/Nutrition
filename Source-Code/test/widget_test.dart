@@ -58,7 +58,7 @@ void main() {
     await tester.tap(find.text('Sign Up'));
     await tester.pumpAndSettle();
 
-    expect(find.text('RainWater'), findsOneWidget);
+    expect(find.text('Caffeine Log'), findsOneWidget);
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);
@@ -123,7 +123,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('login_submit_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('RainWater'), findsOneWidget);
+    expect(find.text('Caffeine Log'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(RainWaterApp.registeredKey), isTrue);
     expect(prefs.getString(RainWaterApp.userEmailKey), 'alex@example.com');
@@ -187,11 +187,42 @@ void main() {
     expect(prefs.getString(RainWaterApp.userBioKey), 'Cold brew fan');
   });
 
+  testWidgets('Home dashboard displays today caffeine and updates on quick add',
+      (tester) async {
+    await tester.pumpWidget(
+      const RainWaterApp(
+        showWelcome: false,
+        showRegistration: false,
+        initialProfile: UserProfileData(
+          name: 'Alex Rivera',
+          email: 'alex@example.com',
+        ),
+      ),
+    );
+
+    expect(find.text('Caffeine Log'), findsOneWidget);
+    expect(find.text('0 mg'), findsOneWidget);
+    expect(find.text('of 400 mg daily goal'), findsOneWidget);
+    expect(find.text('No drinks logged today yet'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('quick_add_coffee')));
+    await tester.tap(find.byKey(const ValueKey('quick_add_coffee')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('95 mg'), findsWidgets);
+    expect(find.text('305 mg remaining today'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Coffee'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(RainWaterApp.caffeineEntriesKey), isNotEmpty);
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),
     );
-    expect(find.text('RainWater'), findsOneWidget);
+    expect(find.text('Caffeine Log'), findsOneWidget);
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);
