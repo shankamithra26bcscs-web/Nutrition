@@ -7,22 +7,22 @@ class WelcomeScreen extends StatelessWidget {
 
   static const _features = <_WelcomeFeature>[
     _WelcomeFeature(
-      icon: Icons.roofing_rounded,
-      title: 'Rooftop Collection Estimates',
+      icon: Icons.local_cafe_rounded,
+      title: 'Quick Drink Logging',
       description:
-          'Estimate harvestable rainwater from your roof area and local rainfall.',
+          'Log coffee, tea, soda, or energy drinks in just a few taps.',
     ),
     _WelcomeFeature(
-      icon: Icons.water_rounded,
-      title: 'Tank Capacity Guidance',
+      icon: Icons.insights_rounded,
+      title: 'Daily Limit Tracking',
       description:
-          'Get practical storage tank recommendations sized for your household.',
+          'Monitor your daily caffeine intake and stay mindful of your goal.',
     ),
     _WelcomeFeature(
-      icon: Icons.history_edu_rounded,
-      title: 'Offline History & Guide',
+      icon: Icons.bedtime_outlined,
+      title: 'Offline History & Tips',
       description:
-          'Save past calculations locally and explore rainwater harvesting tips.',
+          'Review past logs locally and time your last cup for better sleep.',
     ),
   ];
 
@@ -66,13 +66,13 @@ class WelcomeScreen extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.eco_outlined,
+                                    Icons.bolt_rounded,
                                     size: 16,
                                     color: colors.onSecondaryContainer,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'Smart Water Conservation',
+                                    'Daily Intake Companion',
                                     style:
                                         theme.textTheme.labelMedium?.copyWith(
                                       color: colors.onSecondaryContainer,
@@ -102,14 +102,14 @@ class WelcomeScreen extends StatelessWidget {
                                 ],
                               ),
                               child: const Icon(
-                                Icons.water_drop_rounded,
+                                Icons.coffee_rounded,
                                 size: 48,
                                 color: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 24),
                             Text(
-                              'RainWater Calculator',
+                              'Caffeine Log',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.headlineMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
@@ -118,9 +118,9 @@ class WelcomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Turn every rainfall into a reliable resource. '
-                              'Estimate your rooftop collection potential and '
-                              'plan the right water storage tank for your home.',
+                              'Track every cup of coffee, tea, or energy drink '
+                              'in seconds. Stay mindful of your daily caffeine '
+                              'intake and keep your energy balanced.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: colors.onSurfaceVariant,

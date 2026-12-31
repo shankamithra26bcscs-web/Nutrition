@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,18 +9,52 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Welcome screen displays intro and navigates on Get Started',
+  testWidgets(
+      'Welcome screen navigates to registration and Sign Up opens app shell',
       (tester) async {
     await tester.pumpWidget(const RainWaterApp());
 
-    expect(find.text('RainWater Calculator'), findsOneWidget);
-    expect(find.text('Rooftop Collection Estimates'), findsOneWidget);
-    expect(find.text('Tank Capacity Guidance'), findsOneWidget);
-    expect(find.text('Offline History & Guide'), findsOneWidget);
+    expect(find.text('Caffeine Log'), findsOneWidget);
+    expect(find.text('Quick Drink Logging'), findsOneWidget);
+    expect(find.text('Daily Limit Tracking'), findsOneWidget);
+    expect(find.text('Offline History & Tips'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Get Started'));
     await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Full Name'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Sign Up'), findsOneWidget);
+
+    // Submitting empty form shows validation errors.
+    await tester.ensureVisible(find.text('Sign Up'));
+    await tester.tap(find.text('Sign Up'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please enter your name'), findsOneWidget);
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please enter a password'), findsOneWidget);
+
+    // Filling valid registration details completes onboarding.
+    await tester.enterText(
+      find.byKey(const ValueKey('register_name_field')),
+      'Alex Rivera',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register_email_field')),
+      'alex@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register_password_field')),
+      'secret123',
+    );
+
+    await tester.ensureVisible(find.text('Sign Up'));
+    await tester.tap(find.text('Sign Up'));
     await tester.pumpAndSettle();
 
     expect(find.text('RainWater'), findsOneWidget);
@@ -29,10 +64,15 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(RainWaterApp.welcomeSeenKey), isTrue);
+    expect(prefs.getBool(RainWaterApp.registeredKey), isTrue);
+    expect(prefs.getString(RainWaterApp.userNameKey), 'Alex Rivera');
+    expect(prefs.getString(RainWaterApp.userEmailKey), 'alex@example.com');
   });
 
   testWidgets('App shell renders navigation', (tester) async {
-    await tester.pumpWidget(const RainWaterApp(showWelcome: false));
+    await tester.pumpWidget(
+      const RainWaterApp(showWelcome: false, showRegistration: false),
+    );
     expect(find.text('RainWater'), findsOneWidget);
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);

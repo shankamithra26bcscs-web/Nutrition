@@ -5,15 +5,26 @@ import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/registration_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 
+enum _AppStep { welcome, registration, home }
+
 class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key, this.showWelcome = true});
+  const RainWaterApp({
+    super.key,
+    this.showWelcome = true,
+    this.showRegistration = true,
+  });
 
   static const String welcomeSeenKey = 'has_seen_welcome';
+  static const String registeredKey = 'has_completed_registration';
+  static const String userNameKey = 'user_name';
+  static const String userEmailKey = 'user_email';
 
   final bool showWelcome;
+  final bool showRegistration;
 
   @override
   State<RainWaterApp> createState() => _RainWaterAppState();
@@ -21,14 +32,31 @@ class RainWaterApp extends StatefulWidget {
 
 class _RainWaterAppState extends State<RainWaterApp> {
   final ThemeMode _themeMode = ThemeMode.system;
-  late bool _showWelcome = widget.showWelcome;
+  late _AppStep _step = widget.showWelcome
+      ? _AppStep.welcome
+      : (widget.showRegistration ? _AppStep.registration : _AppStep.home);
   int _selectedIndex = 0;
 
   Future<void> _completeWelcome() async {
-    setState(() => _showWelcome = false);
+    setState(() {
+      _step =
+          widget.showRegistration ? _AppStep.registration : _AppStep.home;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(RainWaterApp.welcomeSeenKey, true);
+    } catch (_) {
+      // Non-fatal: continue even if local storage fails.
+    }
+  }
+
+  Future<void> _completeRegistration(String name, String email) async {
+    setState(() => _step = _AppStep.home);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(RainWaterApp.registeredKey, true);
+      await prefs.setString(RainWaterApp.userNameKey, name);
+      await prefs.setString(RainWaterApp.userEmailKey, email);
     } catch (_) {
       // Non-fatal: continue into the main app even if local storage fails.
     }
@@ -58,6 +86,19 @@ class _RainWaterAppState extends State<RainWaterApp> {
       ),
     );
 
+    final Widget currentScreen = switch (_step) {
+      _AppStep.welcome => WelcomeScreen(
+          key: const ValueKey('welcome_screen'),
+          onGetStarted: _completeWelcome,
+        ),
+      _AppStep.registration => RegistrationScreen(
+          key: const ValueKey('registration_screen'),
+          onSignedUp: _completeRegistration,
+          onBack: () => setState(() => _step = _AppStep.welcome),
+        ),
+      _AppStep.home => mainShell,
+    };
+
     return MaterialApp(
       title: 'RainWater Calculator',
       debugShowCheckedModeBanner: false,
@@ -66,12 +107,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
       themeMode: _themeMode,
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
-        child: _showWelcome
-            ? WelcomeScreen(
-                key: const ValueKey('welcome_screen'),
-                onGetStarted: _completeWelcome,
-              )
-            : mainShell,
+        child: currentScreen,
       ),
     );
   }
