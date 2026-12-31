@@ -4,10 +4,12 @@ class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({
     super.key,
     required this.onSignedUp,
+    this.onLoginTap,
     this.onBack,
   });
 
   final void Function(String name, String email) onSignedUp;
+  final VoidCallback? onLoginTap;
   final VoidCallback? onBack;
 
   @override
@@ -261,6 +263,25 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         ),
                       ),
                     ),
+                    if (widget.onLoginTap != null) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Already have an account?',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          TextButton(
+                            key: const ValueKey('register_login_link'),
+                            onPressed: widget.onLoginTap,
+                            child: const Text('Login'),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

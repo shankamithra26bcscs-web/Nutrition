@@ -5,11 +5,12 @@ import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/registration_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 
-enum _AppStep { welcome, registration, home }
+enum _AppStep { welcome, registration, login, home }
 
 class RainWaterApp extends StatefulWidget {
   const RainWaterApp({
@@ -62,6 +63,17 @@ class _RainWaterAppState extends State<RainWaterApp> {
     }
   }
 
+  Future<void> _completeLogin(String email) async {
+    setState(() => _step = _AppStep.home);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(RainWaterApp.registeredKey, true);
+      await prefs.setString(RainWaterApp.userEmailKey, email);
+    } catch (_) {
+      // Non-fatal: continue into the main app even if local storage fails.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
@@ -94,6 +106,13 @@ class _RainWaterAppState extends State<RainWaterApp> {
       _AppStep.registration => RegistrationScreen(
           key: const ValueKey('registration_screen'),
           onSignedUp: _completeRegistration,
+          onLoginTap: () => setState(() => _step = _AppStep.login),
+          onBack: () => setState(() => _step = _AppStep.welcome),
+        ),
+      _AppStep.login => LoginScreen(
+          key: const ValueKey('login_screen'),
+          onLoggedIn: _completeLogin,
+          onSignUpTap: () => setState(() => _step = _AppStep.registration),
           onBack: () => setState(() => _step = _AppStep.welcome),
         ),
       _AppStep.home => mainShell,

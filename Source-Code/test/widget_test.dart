@@ -69,6 +69,65 @@ void main() {
     expect(prefs.getString(RainWaterApp.userEmailKey), 'alex@example.com');
   });
 
+  testWidgets(
+      'Login screen validates fields, opens forgot password, and logs in',
+      (tester) async {
+    await tester.pumpWidget(const RainWaterApp(showWelcome: false));
+
+    expect(find.text('Create your account'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('register_login_link')),
+    );
+    await tester.tap(find.byKey(const ValueKey('register_login_link')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+
+    // Submitting empty form shows validation errors.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('login_submit_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please enter your password'), findsOneWidget);
+
+    // Forgot password opens dialog and closes on cancel.
+    await tester.tap(
+      find.byKey(const ValueKey('login_forgot_password_button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Reset password'), findsOneWidget);
+    expect(find.text('Send reset link'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Valid credentials log in and persist email (never password).
+    await tester.enterText(
+      find.byKey(const ValueKey('login_email_field')),
+      'alex@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login_password_field')),
+      'secret123',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('login_submit_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('RainWater'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(RainWaterApp.registeredKey), isTrue);
+    expect(prefs.getString(RainWaterApp.userEmailKey), 'alex@example.com');
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),
