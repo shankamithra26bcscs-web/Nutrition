@@ -404,6 +404,56 @@ void main() {
     }
   });
 
+  testWidgets(
+      'Monthly report displays monthly totals, week bars, and category share',
+      (tester) async {
+    final now = DateTime.now();
+    final sameMonthDay = DateTime(now.year, now.month, 1, 9, 0);
+    await tester.pumpWidget(
+      RainWaterApp(
+        showWelcome: false,
+        showRegistration: false,
+        initialEntries: [
+          CaffeineEntry(
+            id: 'm1',
+            name: 'Latte',
+            category: 'Coffee',
+            quantity: 1,
+            caffeineMg: 150,
+            timestamp: sameMonthDay,
+          ),
+          CaffeineEntry(
+            id: 'm2',
+            name: 'Energy Drink',
+            category: 'Energy Drinks',
+            quantity: 1,
+            caffeineMg: 300,
+            timestamp: now,
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('History').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('monthly_caffeine_report_card')),
+    );
+    expect(find.text('Monthly Report'), findsOneWidget);
+    expect(find.text('Weekly totals'), findsOneWidget);
+    expect(find.text('Daily intensity calendar'), findsOneWidget);
+    expect(find.text('Category share'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('monthly_total_mg')),
+      findsOneWidget,
+    );
+    expect(find.text('450 mg'), findsOneWidget);
+    expect(find.byKey(const ValueKey('monthly_week_bar_0')), findsOneWidget);
+    expect(find.text('Energy Drinks'), findsWidgets);
+    expect(find.text('Coffee'), findsWidgets);
+  });
+
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(
       const RainWaterApp(showWelcome: false, showRegistration: false),

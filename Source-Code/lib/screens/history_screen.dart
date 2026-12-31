@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/monthly_caffeine_report.dart';
 import '../widgets/weekly_caffeine_chart.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -276,6 +277,12 @@ class HistoryScreen extends StatelessWidget {
                 ],
                 const SizedBox(height: 20),
                 WeeklyCaffeineChart(
+                  entries: entries,
+                  dailyLimitMg: safeLimit,
+                  referenceDate: now,
+                ),
+                const SizedBox(height: 20),
+                MonthlyCaffeineReport(
                   entries: entries,
                   dailyLimitMg: safeLimit,
                   referenceDate: now,
