@@ -106,8 +106,15 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
+  final _searchController = TextEditingController();
   CategoryDrinkExample? _selectedDrink;
   String? _selectedCategoryName;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   bool _matchesCategory(CaffeineEntry entry, String categoryName) {
     final entryCat = entry.category.toLowerCase();
@@ -145,6 +152,29 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final safeLimit = widget.dailyLimitMg > 0 ? widget.dailyLimitMg : 400;
+    final query = _searchController.text.trim().toLowerCase();
+
+    final filteredCategories = <DrinkCategoryInfo>[];
+    for (final category in CategoriesScreen.categories) {
+      if (query.isEmpty || category.name.toLowerCase().contains(query)) {
+        filteredCategories.add(category);
+      } else {
+        final matchingExamples = category.examples
+            .where((drink) => drink.name.toLowerCase().contains(query))
+            .toList();
+        if (matchingExamples.isNotEmpty) {
+          filteredCategories.add(
+            DrinkCategoryInfo(
+              name: category.name,
+              description: category.description,
+              typicalRange: category.typicalRange,
+              icon: category.icon,
+              examples: matchingExamples,
+            ),
+          );
+        }
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Drink Categories')),
@@ -155,6 +185,33 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
+                TextField(
+                  key: const ValueKey('categories_search_field'),
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search drinks by name or category...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('categories_search_clear'),
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                    filled: true,
+                    fillColor: colors.surfaceContainerLow,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Text(
                   'Browse caffeinated drink types and tap any drink to view '
                   'its caffeine amount in milligrams (mg) and log a serving.',
@@ -170,35 +227,68 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   dailyLimitMg: safeLimit,
                 ),
                 const SizedBox(height: 18),
-                for (var i = 0; i < CategoriesScreen.categories.length; i++) ...[
-                  _CategoryCard(
-                    category: CategoriesScreen.categories[i],
-                    selectedDrinkName:
-                        _selectedCategoryName ==
-                                CategoriesScreen.categories[i].name
-                            ? _selectedDrink?.name
-                            : null,
-                    todayMg: widget.todayEntries
-                        .where(
-                          (entry) => _matchesCategory(
-                            entry,
-                            CategoriesScreen.categories[i].name,
+                if (filteredCategories.isEmpty)
+                  Card(
+                    margin: EdgeInsets.zero,
+                    color: colors.surfaceContainerLow,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 38,
+                            color: colors.onSurfaceVariant,
                           ),
-                        )
-                        .fold<int>(0, (sum, entry) => sum + entry.caffeineMg),
-                    todayCount: widget.todayEntries
-                        .where(
-                          (entry) => _matchesCategory(
-                            entry,
-                            CategoriesScreen.categories[i].name,
+                          const SizedBox(height: 8),
+                          Text(
+                            'No drinks found for "${_searchController.text.trim()}"',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        )
-                        .fold<int>(0, (sum, entry) => sum + entry.quantity),
-                    onSelectDrink: _selectAndLog,
-                  ),
-                  if (i < CategoriesScreen.categories.length - 1)
-                    const SizedBox(height: 14),
-                ],
+                          const SizedBox(height: 4),
+                          Text(
+                            'Try searching for coffee, tea, energy, soda, or a drink name.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < filteredCategories.length; i++) ...[
+                    _CategoryCard(
+                      category: filteredCategories[i],
+                      selectedDrinkName:
+                          _selectedCategoryName == filteredCategories[i].name
+                              ? _selectedDrink?.name
+                              : null,
+                      todayMg: widget.todayEntries
+                          .where(
+                            (entry) => _matchesCategory(
+                              entry,
+                              filteredCategories[i].name,
+                            ),
+                          )
+                          .fold<int>(0, (sum, entry) => sum + entry.caffeineMg),
+                      todayCount: widget.todayEntries
+                          .where(
+                            (entry) => _matchesCategory(
+                              entry,
+                              filteredCategories[i].name,
+                            ),
+                          )
+                          .fold<int>(0, (sum, entry) => sum + entry.quantity),
+                      onSelectDrink: _selectAndLog,
+                    ),
+                    if (i < filteredCategories.length - 1)
+                      const SizedBox(height: 14),
+                  ],
               ],
             ),
           ),

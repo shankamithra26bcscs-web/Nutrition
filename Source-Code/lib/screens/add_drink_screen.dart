@@ -38,6 +38,7 @@ class AddDrinkScreen extends StatefulWidget {
 
 class _AddDrinkScreenState extends State<AddDrinkScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _presetSearchController = TextEditingController();
   final _nameController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
   final _mgController = TextEditingController();
@@ -113,6 +114,7 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
 
   @override
   void dispose() {
+    _presetSearchController.dispose();
     _nameController.dispose();
     _quantityController.dispose();
     _mgController.dispose();
@@ -258,6 +260,16 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
     final projectedTotal = widget.todayTotalMg + _computedTotalMg;
     final safeLimit = widget.dailyLimitMg > 0 ? widget.dailyLimitMg : 400;
     final isOverLimit = projectedTotal > safeLimit;
+    final presetQuery = _presetSearchController.text.trim().toLowerCase();
+    final filteredPresets = presetQuery.isEmpty
+        ? _presets
+        : _presets
+            .where(
+              (preset) =>
+                  preset.name.toLowerCase().contains(presetQuery) ||
+                  preset.category.toLowerCase().contains(presetQuery),
+            )
+            .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Add Drink')),
@@ -268,6 +280,33 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
+                TextField(
+                  key: const ValueKey('add_drink_search_field'),
+                  controller: _presetSearchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search presets by name or category...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: presetQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('add_drink_search_clear'),
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _presetSearchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                    filled: true,
+                    fillColor: colors.surfaceContainerLow,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Text(
                   'Quick presets',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -275,20 +314,30 @@ class _AddDrinkScreenState extends State<AddDrinkScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final preset in _presets)
-                      ChoiceChip(
-                        key: ValueKey('preset_${preset.name.toLowerCase()}'),
-                        avatar: Icon(preset.icon, size: 18),
-                        label: Text('${preset.name} · ${preset.caffeineMg} mg'),
-                        selected: _selectedPresetName == preset.name,
-                        onSelected: (_) => _selectPreset(preset),
-                      ),
-                  ],
-                ),
+                if (filteredPresets.isEmpty)
+                  Text(
+                    'No matching preset drinks. Enter a custom drink below.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final preset in filteredPresets)
+                        ChoiceChip(
+                          key: ValueKey('preset_${preset.name.toLowerCase()}'),
+                          avatar: Icon(preset.icon, size: 18),
+                          label: Text(
+                            '${preset.name} · ${preset.caffeineMg} mg',
+                          ),
+                          selected: _selectedPresetName == preset.name,
+                          onSelected: (_) => _selectPreset(preset),
+                        ),
+                    ],
+                  ),
                 const SizedBox(height: 22),
                 Card(
                   margin: EdgeInsets.zero,
