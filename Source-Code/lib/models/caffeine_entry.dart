@@ -4,12 +4,16 @@ class CaffeineEntry {
     required this.name,
     required this.caffeineMg,
     required this.timestamp,
+    this.category = 'Coffee',
+    this.quantity = 1,
   });
 
   final String id;
   final String name;
   final int caffeineMg;
   final DateTime timestamp;
+  final String category;
+  final int quantity;
 
   Map<String, dynamic> toJson() {
     return {
@@ -17,6 +21,8 @@ class CaffeineEntry {
       'name': name,
       'caffeineMg': caffeineMg,
       'timestamp': timestamp.toIso8601String(),
+      'category': category,
+      'quantity': quantity,
     };
   }
 
@@ -38,11 +44,17 @@ class CaffeineEntry {
     if (parsedTime == null) {
       return null;
     }
+    final categoryRaw = raw['category'];
+    final quantityRaw = raw['quantity'];
     return CaffeineEntry(
       id: id,
       name: name,
       caffeineMg: caffeineMg,
       timestamp: parsedTime,
+      category: categoryRaw is String && categoryRaw.isNotEmpty
+          ? categoryRaw
+          : 'Coffee',
+      quantity: quantityRaw is int && quantityRaw > 0 ? quantityRaw : 1,
     );
   }
 }

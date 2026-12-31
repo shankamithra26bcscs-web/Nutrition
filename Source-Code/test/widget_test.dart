@@ -227,16 +227,23 @@ void main() {
     await tester.tap(find.text('Add Drink'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Log a drink'), findsOneWidget);
-    expect(find.text('Popular drinks'), findsOneWidget);
+    expect(find.text('Quick presets'), findsOneWidget);
+    expect(find.text('Drink Name'), findsOneWidget);
+    expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Quantity'), findsOneWidget);
+    expect(find.text('Caffeine Amount'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('preset_cold brew')));
     await tester.pumpAndSettle();
 
     expect(find.text('155 mg'), findsWidgets);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('serving_2.0')));
-    await tester.tap(find.byKey(const ValueKey('serving_2.0')));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('add_drink_quantity_increment')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('add_drink_quantity_increment')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('310 mg'), findsOneWidget);
@@ -254,6 +261,10 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(RainWaterApp.caffeineEntriesKey), isNotEmpty);
+    expect(
+      prefs.getString(RainWaterApp.caffeineEntriesKey),
+      contains('"quantity":2'),
+    );
   });
 
   testWidgets('App shell renders navigation', (tester) async {

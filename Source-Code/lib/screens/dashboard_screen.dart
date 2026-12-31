@@ -76,13 +76,16 @@ class DashboardScreen extends StatelessWidget {
     return 'On track';
   }
 
-  IconData _drinkIcon(String name) {
-    final lower = name.toLowerCase();
+  IconData _drinkIcon(CaffeineEntry entry) {
+    final lower = entry.category.toLowerCase();
     if (lower.contains('tea')) {
       return Icons.emoji_food_beverage_rounded;
     }
     if (lower.contains('energy')) {
       return Icons.bolt_rounded;
+    }
+    if (lower.contains('soda')) {
+      return Icons.local_drink_rounded;
     }
     return Icons.local_cafe_rounded;
   }
@@ -395,7 +398,7 @@ class DashboardScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              _drinkIcon(sortedEntries[i].name),
+                              _drinkIcon(sortedEntries[i]),
                               color: colors.onPrimaryContainer,
                               size: 20,
                             ),
@@ -407,7 +410,12 @@ class DashboardScreen extends StatelessWidget {
                             ),
                           ),
                           subtitle: Text(
-                            _formatTime(sortedEntries[i].timestamp),
+                            sortedEntries[i].quantity > 1
+                                ? '${sortedEntries[i].category} · '
+                                    '${sortedEntries[i].quantity}× · '
+                                    '${_formatTime(sortedEntries[i].timestamp)}'
+                                : '${sortedEntries[i].category} · '
+                                    '${_formatTime(sortedEntries[i].timestamp)}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),

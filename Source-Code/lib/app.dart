@@ -71,17 +71,32 @@ class _RainWaterAppState extends State<RainWaterApp> {
   }
 
   Future<void> _addQuickDrink(String name, int caffeineMg) async {
-    await _addDrinkEntry(name, caffeineMg, DateTime.now());
+    final category = switch (name.toLowerCase()) {
+      'green tea' || 'black tea' => 'Tea',
+      'energy drink' => 'Energy Drink',
+      _ => 'Coffee',
+    };
+    await _addDrinkEntry(
+      name: name,
+      category: category,
+      quantity: 1,
+      caffeineMg: caffeineMg,
+      timestamp: DateTime.now(),
+    );
   }
 
-  Future<void> _addDrinkEntry(
-    String name,
-    int caffeineMg,
-    DateTime timestamp,
-  ) async {
+  Future<void> _addDrinkEntry({
+    required String name,
+    required String category,
+    required int quantity,
+    required int caffeineMg,
+    required DateTime timestamp,
+  }) async {
     final entry = CaffeineEntry(
       id: '${DateTime.now().microsecondsSinceEpoch}',
       name: name,
+      category: category,
+      quantity: quantity,
       caffeineMg: caffeineMg,
       timestamp: timestamp,
     );
@@ -89,12 +104,20 @@ class _RainWaterAppState extends State<RainWaterApp> {
     await _persistEntries();
   }
 
-  Future<void> _addDrinkFromScreen(
-    String name,
-    int caffeineMg,
-    DateTime timestamp,
-  ) async {
-    await _addDrinkEntry(name, caffeineMg, timestamp);
+  Future<void> _addDrinkFromScreen({
+    required String name,
+    required String category,
+    required int quantity,
+    required int caffeineMg,
+    required DateTime timestamp,
+  }) async {
+    await _addDrinkEntry(
+      name: name,
+      category: category,
+      quantity: quantity,
+      caffeineMg: caffeineMg,
+      timestamp: timestamp,
+    );
     if (mounted) {
       setState(() => _selectedIndex = 0);
     }
