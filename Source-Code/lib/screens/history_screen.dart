@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/caffeine_entry.dart';
+import '../widgets/daily_summary_card.dart';
 import '../widgets/delete_drink_dialog.dart';
 import '../widgets/edit_drink_dialog.dart';
 import '../widgets/monthly_caffeine_report.dart';
@@ -287,6 +288,12 @@ class HistoryScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 16),
+                DailySummaryCard(
+                  totalDrinks: todayDrinkCount,
+                  totalCaffeineMg: todayTotalMg,
+                  dailyLimitMg: safeLimit,
                 ),
                 if (sortedCategories.isNotEmpty) ...[
                   const SizedBox(height: 20),

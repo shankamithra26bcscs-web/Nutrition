@@ -139,6 +139,10 @@ class DashboardScreen extends StatelessWidget {
     final colors = theme.colorScheme;
 
     final safeLimit = dailyLimitMg > 0 ? dailyLimitMg : 400;
+    final totalDrinks = todayEntries.fold<int>(
+      0,
+      (sum, entry) => sum + entry.quantity,
+    );
     final totalMg = todayEntries.fold<int>(
       0,
       (sum, entry) => sum + entry.caffeineMg,
@@ -302,7 +306,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                'Daily overview',
+                'Daily Summary',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -313,8 +317,8 @@ class DashboardScreen extends StatelessWidget {
                   Expanded(
                     child: _OverviewStatCard(
                       icon: Icons.local_cafe_outlined,
-                      label: 'Drinks',
-                      value: '${todayEntries.length}',
+                      label: 'Total drinks',
+                      value: '$totalDrinks',
                       valueKey: const ValueKey('dashboard_drinks_count'),
                     ),
                   ),
