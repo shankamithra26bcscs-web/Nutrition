@@ -9,11 +9,13 @@ import '../widgets/edit_drink_dialog.dart';
 import '../widgets/monthly_caffeine_report.dart';
 import '../widgets/weekly_caffeine_chart.dart';
 import 'drink_history_screen.dart';
+import 'final_report_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({
     super.key,
     this.entries = const [],
+    this.userName = '',
     this.dailyLimitMg = 400,
     this.onRemoveEntry,
     this.onEditEntry,
@@ -21,6 +23,7 @@ class HistoryScreen extends StatelessWidget {
   });
 
   final List<CaffeineEntry> entries;
+  final String userName;
   final int dailyLimitMg;
   final void Function(String id)? onRemoveEntry;
   final Future<void> Function(CaffeineEntry entry)? onEditEntry;
@@ -180,7 +183,28 @@ class HistoryScreen extends StatelessWidget {
       ..sort((a, b) => b.compareTo(a));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily Caffeine Tracker')),
+      appBar: AppBar(
+        title: const Text('Daily Caffeine Tracker'),
+        actions: [
+          IconButton(
+            key: const ValueKey('open_final_report_button'),
+            tooltip: 'Final Report',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FinalReportScreen(
+                    entries: entries,
+                    userName: userName,
+                    dailyLimitMg: safeLimit,
+                    referenceDate: now,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.assessment_outlined),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

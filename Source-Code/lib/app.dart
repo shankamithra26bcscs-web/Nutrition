@@ -360,6 +360,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
       ),
       HistoryScreen(
         entries: _entries,
+        userName: _profile.name,
         dailyLimitMg: _profile.dailyCaffeineLimitMg,
         onRemoveEntry: _removeEntry,
         onEditEntry: _updateEntry,
